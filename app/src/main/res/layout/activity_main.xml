@@ -1,19 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
+  Material 3 布局
   顶部固定：标题 / 连接状态 / 指针开关
   中部滚动：传感器实时数据 + 高级选项
-  底部固定：占满剩余高度的触控板 + 贴合底边的弧形左右键
+  底部固定：占满剩余高度的触控板（MaterialCardView 包裹）+ 贴合底边的弧形左右键
+  说明：所有间距、组件尺寸、字体尺度均来自 res/values/dimens.xml，禁止硬编码
 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/background"
+    android:background="@color/md_theme_background"
     android:orientation="vertical"
-    android:paddingStart="14dp"
-    android:paddingTop="18dp"
-    android:paddingEnd="14dp"
-    android:paddingBottom="12dp">
+    android:padding="@dimen/space_16">
 
     <!-- ================= Header ================= -->
     <LinearLayout
@@ -29,41 +28,42 @@
             android:layout_weight="1"
             android:letterSpacing="0.06"
             android:text="AI 空中鼠标"
-            android:textColor="@color/textPrimary"
-            android:textSize="25sp"
+            android:textColor="@color/md_theme_on_background"
+            android:textSize="@dimen/text_headline"
             android:textStyle="bold" />
 
         <ImageButton
             android:id="@+id/btnSettings"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
+            android:layout_width="@dimen/icon_button_size"
+            android:layout_height="@dimen/icon_button_size"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:contentDescription="@string/settings_title"
-            android:src="@drawable/ic_settings" />
+            android:src="@drawable/ic_settings"
+            android:tint="@color/md_theme_on_surface_variant" />
     </LinearLayout>
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="5dp"
-        android:layout_marginBottom="12dp"
+        android:layout_marginTop="@dimen/space_8"
+        android:layout_marginBottom="@dimen/space_16"
         android:baselineAligned="false"
         android:gravity="center_vertical"
         android:orientation="horizontal">
 
         <View
-            android:layout_width="26dp"
-            android:layout_height="2dp"
-            android:background="@color/neonCyan" />
+            android:layout_width="@dimen/accent_bar_width"
+            android:layout_height="@dimen/accent_bar_height"
+            android:background="@color/md_theme_primary" />
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginStart="8dp"
+            android:layout_marginStart="@dimen/space_8"
             android:letterSpacing="0.22"
             android:text="GYRO AIR MOUSE · BLUETOOTH HID"
-            android:textColor="@color/textSecondary"
-            android:textSize="9sp" />
+            android:textColor="@color/md_theme_on_surface_variant"
+            android:textSize="@dimen/text_caption" />
     </LinearLayout>
 
     <!-- ================= Connection Card ================= -->
@@ -71,7 +71,7 @@
         style="@style/Widget.AIAirMouse.Card"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginBottom="8dp">
+        android:layout_marginBottom="@dimen/space_8">
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -79,13 +79,13 @@
             android:baselineAligned="false"
             android:gravity="center_vertical"
             android:orientation="horizontal"
-            android:padding="14dp">
+            android:padding="@dimen/space_16">
 
             <View
                 android:id="@+id/statusIndicator"
-                android:layout_width="12dp"
-                android:layout_height="12dp"
-                android:layout_marginEnd="10dp"
+                android:layout_width="@dimen/status_dot_size"
+                android:layout_height="@dimen/status_dot_size"
+                android:layout_marginEnd="@dimen/space_12"
                 android:background="@drawable/status_dot_disconnected" />
 
             <LinearLayout
@@ -97,19 +97,19 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:letterSpacing="0.18"
+                    android:letterSpacing="0.12"
                     android:text="CONNECTION"
-                    android:textColor="@color/textSecondary"
-                    android:textSize="9sp" />
+                    android:textColor="@color/md_theme_on_surface_variant"
+                    android:textSize="@dimen/text_caption" />
 
                 <TextView
                     android:id="@+id/tvConnectionStatus"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
+                    android:layout_marginTop="@dimen/space_4"
                     android:text="@string/disconnected"
-                    android:textColor="@color/textPrimary"
-                    android:textSize="14sp"
+                    android:textColor="@color/md_theme_on_surface"
+                    android:textSize="@dimen/text_body"
                     android:textStyle="bold" />
             </LinearLayout>
 
@@ -121,12 +121,11 @@
                 android:insetTop="0dp"
                 android:insetBottom="0dp"
                 android:minWidth="0dp"
-                android:minHeight="40dp"
-                android:paddingStart="14dp"
-                android:paddingEnd="14dp"
+                android:minHeight="@dimen/button_min_height"
+                android:paddingStart="@dimen/space_16"
+                android:paddingEnd="@dimen/space_16"
                 android:text="@string/connect_bt"
-                android:textSize="12sp"
-                app:cornerRadius="12dp" />
+                android:textSize="@dimen/text_body" />
         </LinearLayout>
     </com.google.android.material.card.MaterialCardView>
 
@@ -135,7 +134,7 @@
         style="@style/Widget.AIAirMouse.Card"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginBottom="8dp">
+        android:layout_marginBottom="@dimen/space_8">
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -143,16 +142,13 @@
             android:baselineAligned="false"
             android:gravity="center_vertical"
             android:orientation="horizontal"
-            android:paddingStart="16dp"
-            android:paddingTop="12dp"
-            android:paddingEnd="12dp"
-            android:paddingBottom="12dp">
+            android:padding="@dimen/space_16">
 
             <View
                 android:id="@+id/pointerIndicator"
-                android:layout_width="20dp"
-                android:layout_height="20dp"
-                android:layout_marginEnd="12dp"
+                android:layout_width="@dimen/pointer_indicator_size"
+                android:layout_height="@dimen/pointer_indicator_size"
+                android:layout_marginEnd="@dimen/space_16"
                 android:background="@drawable/pointer_indicator_off" />
 
             <LinearLayout
@@ -165,26 +161,26 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="@string/pointer_switch"
-                    android:textColor="@color/textPrimary"
-                    android:textSize="16sp"
+                    android:textColor="@color/md_theme_on_surface"
+                    android:textSize="@dimen/text_title"
                     android:textStyle="bold" />
 
                 <TextView
                     android:id="@+id/tvPointerState"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
+                    android:layout_marginTop="@dimen/space_4"
                     android:text="OFF · 指针移动已暂停"
-                    android:textColor="@color/textSecondary"
-                    android:textSize="11sp" />
+                    android:textColor="@color/md_theme_on_surface_variant"
+                    android:textSize="@dimen/text_label" />
             </LinearLayout>
 
-            <com.google.android.material.switchmaterial.SwitchMaterial
+            <com.google.android.material.materialswitch.MaterialSwitch
                 android:id="@+id/switchPointer"
+                style="@style/Widget.Material3.CompoundButton.MaterialSwitch"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                app:thumbTint="@color/pointer_thumb_tint"
-                app:trackTint="@color/pointer_track_tint" />
+                android:minWidth="@dimen/button_touch_height" />
         </LinearLayout>
     </com.google.android.material.card.MaterialCardView>
 
@@ -208,13 +204,13 @@
                 style="@style/Widget.AIAirMouse.Card"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="8dp">
+                android:layout_marginBottom="@dimen/space_8">
 
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="vertical"
-                    android:padding="16dp">
+                    android:padding="@dimen/space_16">
 
                     <LinearLayout
                         android:layout_width="match_parent"
@@ -226,66 +222,66 @@
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:letterSpacing="0.2"
+                            android:letterSpacing="0.12"
                             android:text="SENSOR FUSION"
-                            android:textColor="@color/neonCyan"
-                            android:textSize="10sp"
+                            android:textColor="@color/md_theme_primary"
+                            android:textSize="@dimen/text_caption"
                             android:textStyle="bold" />
 
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:letterSpacing="0.15"
+                            android:letterSpacing="0.12"
                             android:text="LIVE"
-                            android:textColor="@color/statusConnected"
-                            android:textSize="9sp" />
+                            android:textColor="@color/md_theme_tertiary"
+                            android:textSize="@dimen/text_caption" />
                     </LinearLayout>
 
                     <com.aimouse.SensorWaveView
                         android:id="@+id/sensorWaveView"
                         android:layout_width="match_parent"
-                        android:layout_height="88dp"
-                        android:layout_marginTop="10dp"
+                        android:layout_height="@dimen/wave_view_height"
+                        android:layout_marginTop="@dimen/space_16"
                         android:visibility="gone" />
 
                     <TextView
                         android:id="@+id/tvGyroRaw"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="10dp"
+                        android:layout_marginTop="@dimen/space_16"
                         android:fontFamily="monospace"
                         android:text="陀螺仪: 等待数据…"
-                        android:textColor="@color/textPrimary"
-                        android:textSize="11sp" />
+                        android:textColor="@color/md_theme_on_surface"
+                        android:textSize="@dimen/text_label" />
 
                     <TextView
                         android:id="@+id/tvGyroFiltered"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="3dp"
+                        android:layout_marginTop="@dimen/space_4"
                         android:fontFamily="monospace"
                         android:text="滤波后: --"
-                        android:textColor="@color/neonCyan"
-                        android:textSize="11sp" />
+                        android:textColor="@color/md_theme_primary"
+                        android:textSize="@dimen/text_label" />
 
                     <TextView
                         android:id="@+id/tvAccelRaw"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="3dp"
+                        android:layout_marginTop="@dimen/space_4"
                         android:fontFamily="monospace"
                         android:text="加速度计: 等待数据…"
-                        android:textColor="@color/textPrimary"
-                        android:textSize="11sp" />
+                        android:textColor="@color/md_theme_on_surface"
+                        android:textSize="@dimen/text_label" />
 
                     <TextView
                         android:id="@+id/tvGesture"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="8dp"
+                        android:layout_marginTop="@dimen/space_16"
                         android:text="手势: 无手势"
-                        android:textColor="@color/accent"
-                        android:textSize="13sp"
+                        android:textColor="@color/md_theme_tertiary"
+                        android:textSize="@dimen/text_body"
                         android:textStyle="bold" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
@@ -293,30 +289,28 @@
             <!-- Advanced Options -->
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnAdvanced"
-                style="@style/Widget.Material3.Button"
+                style="@style/Widget.Material3.Button.OutlinedButton"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_8"
                 android:insetTop="0dp"
                 android:insetBottom="0dp"
-                android:minHeight="44dp"
+                android:minHeight="@dimen/button_touch_height"
                 android:text="@string/advanced_options"
-                android:textColor="@color/textSecondary"
-                android:textSize="12sp"
-                app:backgroundTint="@color/surface"
-                app:cornerRadius="16dp"
-                app:strokeColor="@color/cardStroke"
-                app:strokeWidth="1dp" />
+                android:textSize="@dimen/text_body" />
         </LinearLayout>
     </ScrollView>
 
-    <!-- ================= 底部触控板 ================= -->
+    <!-- ================= 底部触控板（MaterialCardView 包裹，保持 TouchpadView 原样） ================= -->
     <com.google.android.material.card.MaterialCardView
         android:id="@+id/touchpadCard"
         style="@style/Widget.AIAirMouse.Card"
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_marginTop="8dp"
-        android:layout_weight="1">
+        android:layout_marginTop="@dimen/space_8"
+        android:layout_weight="1"
+        app:cardCornerRadius="@dimen/card_corner_radius"
+        app:cardElevation="@dimen/card_elevation">
 
         <FrameLayout
             android:layout_width="match_parent"
@@ -331,28 +325,28 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_gravity="top|start"
-                android:layout_marginStart="14dp"
-                android:layout_marginTop="12dp"
+                android:layout_marginStart="@dimen/space_16"
+                android:layout_marginTop="@dimen/space_16"
                 android:letterSpacing="0.25"
                 android:text="TOUCHPAD"
-                android:textColor="#66FFFFFF"
-                android:textSize="9sp" />
+                android:textColor="@color/md_theme_on_surface_variant"
+                android:textSize="@dimen/text_caption" />
 
             <!-- 底部弧形左右键：贴合底边，扩大盲按容错面积 -->
             <LinearLayout
                 android:layout_width="match_parent"
-                android:layout_height="88dp"
+                android:layout_height="@dimen/touchpad_action_height"
                 android:layout_gravity="bottom"
                 android:orientation="horizontal"
-                android:paddingStart="6dp"
-                android:paddingEnd="6dp"
-                android:paddingBottom="6dp">
+                android:paddingStart="@dimen/touchpad_action_padding"
+                android:paddingEnd="@dimen/touchpad_action_padding"
+                android:paddingBottom="@dimen/touchpad_action_padding">
 
                 <TextView
                     android:id="@+id/btnLeftClick"
                     android:layout_width="0dp"
                     android:layout_height="match_parent"
-                    android:layout_marginEnd="6dp"
+                    android:layout_marginEnd="@dimen/touchpad_action_gap"
                     android:layout_weight="1"
                     android:background="@drawable/bg_arc_button"
                     android:clickable="true"
@@ -362,15 +356,15 @@
                     android:gravity="center"
                     android:letterSpacing="0.18"
                     android:text="左键"
-                    android:textColor="#E6FFFFFF"
-                    android:textSize="16sp"
+                    android:textColor="@color/md_theme_on_surface"
+                    android:textSize="@dimen/text_title"
                     android:textStyle="bold" />
 
                 <TextView
                     android:id="@+id/btnRightClick"
                     android:layout_width="0dp"
                     android:layout_height="match_parent"
-                    android:layout_marginStart="6dp"
+                    android:layout_marginStart="@dimen/touchpad_action_gap"
                     android:layout_weight="1"
                     android:background="@drawable/bg_arc_button"
                     android:clickable="true"
@@ -380,8 +374,8 @@
                     android:gravity="center"
                     android:letterSpacing="0.18"
                     android:text="右键"
-                    android:textColor="#E6FFFFFF"
-                    android:textSize="16sp"
+                    android:textColor="@color/md_theme_on_surface"
+                    android:textSize="@dimen/text_title"
                     android:textStyle="bold" />
             </LinearLayout>
         </FrameLayout>

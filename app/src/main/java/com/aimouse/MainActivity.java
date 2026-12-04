@@ -34,7 +34,7 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
 
-import com.google.android.material.switchmaterial.SwitchMaterial;
+import com.google.android.material.materialswitch.MaterialSwitch;
 
 import java.util.Locale;
 
@@ -65,7 +65,7 @@ public class MainActivity extends AppCompatActivity
 
     // ===== UI 组件 =====
     private TouchpadView touchpadView;
-    private SwitchMaterial switchPointer;
+    private MaterialSwitch switchPointer;
     private SensorWaveView sensorWaveView;
     private TextView tvConnectionStatus;
     private TextView tvGyroRaw;

@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- ===== M3 4dp 间距体系 ===== -->
+    <dimen name="space_4">4dp</dimen>
+    <dimen name="space_8">8dp</dimen>
+    <dimen name="space_12">12dp</dimen>
+    <dimen name="space_16">16dp</dimen>
+    <dimen name="space_24">24dp</dimen>
+
+    <!-- ===== 卡片 ===== -->
+    <dimen name="card_corner_radius">16dp</dimen>
+    <dimen name="card_elevation">2dp</dimen>
+    <dimen name="card_stroke_width">1dp</dimen>
+
+    <!-- ===== 组件尺寸 ===== -->
+    <dimen name="icon_button_size">48dp</dimen>
+    <dimen name="status_dot_size">12dp</dimen>
+    <dimen name="pointer_indicator_size">24dp</dimen>
+    <dimen name="accent_bar_width">24dp</dimen>
+    <dimen name="accent_bar_height">2dp</dimen>
+    <dimen name="wave_view_height">88dp</dimen>
+    <dimen name="button_min_height">40dp</dimen>
+    <dimen name="button_touch_height">48dp</dimen>
+    <dimen name="touchpad_action_height">88dp</dimen>
+    <dimen name="touchpad_action_padding">8dp</dimen>
+    <dimen name="touchpad_action_gap">4dp</dimen>
+
+    <!-- ===== M3 字体尺度 ===== -->
+    <dimen name="text_headline">24sp</dimen>
+    <dimen name="text_title">16sp</dimen>
+    <dimen name="text_body">14sp</dimen>
+    <dimen name="text_label">12sp</dimen>
+    <dimen name="text_caption">11sp</dimen>
+</resources>
