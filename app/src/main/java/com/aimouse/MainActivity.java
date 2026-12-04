@@ -700,9 +700,9 @@ public class MainActivity extends AppCompatActivity
             float rawDisplacementX = (float) (-worldRateZ * dt * 1000f); // 缩放因子
             float rawDisplacementY = (float) (-worldRateX * dt * 1000f);
 
-            // 卡尔曼滤波平滑
-            double filteredX = kalmanX.update(rawDisplacementX);
-            double filteredY = kalmanY.update(rawDisplacementY);
+            // 卡尔曼滤波平滑（传入实际采样间隔，自动适配 50~200Hz 刷新率）
+            double filteredX = kalmanX.update(rawDisplacementX, dt);
+            double filteredY = kalmanY.update(rawDisplacementY, dt);
 
             // 计算速度
             double speed = Math.sqrt(

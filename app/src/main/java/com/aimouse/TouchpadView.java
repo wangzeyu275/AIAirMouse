@@ -29,8 +29,12 @@ public class TouchpadView extends View {
     private final Paint fillPaint;
     private final Paint borderPaint;
     private final Paint glowPaint;
+    private final Paint crossPaint;
     private final RectF touchpadRect;
     private final RectF glowRect;
+    private final float density;
+    private final float glowPaddingPx;
+    private final float centerLineInsetPx;
 
     // 触摸状态
     private boolean isPointerEnabled = true;  // 指针移动开关
@@ -63,6 +67,11 @@ public class TouchpadView extends View {
     // 触控板绘制区域：铺满自身，仅保留内边距
     private static final float TOUCHPAD_INSET_DP = 6f;
     private static final float TOUCHPAD_CORNER_RADIUS_DP = 18f;
+    private static final float GLOW_PADDING_DP = 6f;
+    private static final float CENTER_LINE_INSET_DP = 20f;
+    private static final float BORDER_STROKE_WIDTH_DP = 1.5f;
+    private static final float GLOW_STROKE_WIDTH_DP = 4f;
+    private static final float CROSS_STROKE_WIDTH_DP = 0.5f;
 
     public TouchpadView(Context context) {
         this(context, null);
@@ -73,6 +82,10 @@ public class TouchpadView extends View {
 
         moveSlopPx = 12f * getResources().getDisplayMetrics().density;
 
+        density = getResources().getDisplayMetrics().density;
+        glowPaddingPx = GLOW_PADDING_DP * density;
+        centerLineInsetPx = CENTER_LINE_INSET_DP * density;
+
         // 填充画笔
         fillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         fillPaint.setStyle(Paint.Style.FILL);
@@ -81,14 +94,20 @@ public class TouchpadView extends View {
         // 边框画笔
         borderPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         borderPaint.setStyle(Paint.Style.STROKE);
-        borderPaint.setStrokeWidth(3.0f);
+        borderPaint.setStrokeWidth(BORDER_STROKE_WIDTH_DP * density);
         borderPaint.setColor(Color.parseColor("#884A90E2"));
 
         // 发光效果画笔
         glowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         glowPaint.setStyle(Paint.Style.STROKE);
-        glowPaint.setStrokeWidth(8.0f);
+        glowPaint.setStrokeWidth(GLOW_STROKE_WIDTH_DP * density);
         glowPaint.setColor(Color.parseColor("#1A4A90E2"));
+
+        // 中心十字线画笔：预先创建，避免 onDraw 每帧分配对象
+        crossPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        crossPaint.setStyle(Paint.Style.STROKE);
+        crossPaint.setStrokeWidth(CROSS_STROKE_WIDTH_DP * density);
+        crossPaint.setColor(Color.parseColor("#224A90E2"));
 
         touchpadRect = new RectF();
         glowRect = new RectF();
@@ -140,7 +159,6 @@ public class TouchpadView extends View {
         int height = getHeight();
 
         // 触控板区域铺满 View，仅保留少量内边距，避免卡片内出现大片空白
-        float density = getResources().getDisplayMetrics().density;
         float inset = TOUCHPAD_INSET_DP * density;
         float padLeft = inset;
         float padTop = inset;
@@ -155,12 +173,11 @@ public class TouchpadView extends View {
         float cornerRadius = TOUCHPAD_CORNER_RADIUS_DP * density;
 
         // 发光效果（外扩）
-        float glowPadding = 6f;
-        glowRect.set(padLeft - glowPadding, padTop - glowPadding,
-                padLeft + padWidth + glowPadding, padTop + padHeight + glowPadding);
+        glowRect.set(padLeft - glowPaddingPx, padTop - glowPaddingPx,
+                padLeft + padWidth + glowPaddingPx, padTop + padHeight + glowPaddingPx);
 
         // 绘制发光层
-        canvas.drawRoundRect(glowRect, cornerRadius + glowPadding, cornerRadius + glowPadding, glowPaint);
+        canvas.drawRoundRect(glowRect, cornerRadius + glowPaddingPx, cornerRadius + glowPaddingPx, glowPaint);
 
         // 绘制填充
         canvas.drawRoundRect(touchpadRect, cornerRadius, cornerRadius, fillPaint);
@@ -168,17 +185,12 @@ public class TouchpadView extends View {
         // 绘制边框
         canvas.drawRoundRect(touchpadRect, cornerRadius, cornerRadius, borderPaint);
 
-        // 绘制中心十字线（辅助定位）
-        Paint crossPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        crossPaint.setStyle(Paint.Style.STROKE);
-        crossPaint.setStrokeWidth(1f);
-        crossPaint.setColor(Color.parseColor("#224A90E2"));
-
+        // 绘制中心十字线（辅助定位），复用预创建的 Paint
         float cx = touchpadRect.centerX();
         float cy = touchpadRect.centerY();
 
-        canvas.drawLine(cx, padTop + 20, cx, padTop + padHeight - 20, crossPaint);
-        canvas.drawLine(padLeft + 20, cy, padLeft + padWidth - 20, cy, crossPaint);
+        canvas.drawLine(cx, padTop + centerLineInsetPx, cx, padTop + padHeight - centerLineInsetPx, crossPaint);
+        canvas.drawLine(padLeft + centerLineInsetPx, cy, padLeft + padWidth - centerLineInsetPx, cy, crossPaint);
     }
 
     @Override

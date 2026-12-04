@@ -21,6 +21,8 @@ package com.aimouse;
  *   测量噪声 R = 0.1
  *
  * 200Hz 采样率时 R 降低至 0.05 以增加响应灵敏度。
+ * 实际采样率差异较大时，调用 setSampleRate(hz) 或 update(value, dt)
+ * 即可在 50~200Hz 之间自动插值调整 R。
  */
 public class KalmanFilter {
 
@@ -28,6 +30,8 @@ public class KalmanFilter {
     private double P;       // 估计误差协方差
     private double Q;       // 过程噪声协方差
     private double R;       // 测量噪声协方差
+    private double baseR;   // 50Hz 下的基准测量噪声
+    private double sampleRateHz = 50.0;
     private boolean initialized;
 
     /**
@@ -39,9 +43,47 @@ public class KalmanFilter {
     public KalmanFilter(double processNoise, double measurementNoise) {
         this.Q = processNoise;
         this.R = measurementNoise;
+        this.baseR = measurementNoise;
         this.x = 0.0;
         this.P = 1.0;  // 初始协方差，较大的值表示初始估计不确定
         this.initialized = false;
+    }
+
+    /**
+     * 带采样间隔的更新：根据实际采样率自动调整测量噪声 R。
+     *
+     * 不同设备的传感器刷新率差异很大（50Hz~200Hz），固定 R 会导致
+     * 高刷设备过度平滑、低刷设备过于灵敏。这里按 README 的推荐值做线性插值：
+     *   50Hz  → R = baseR（默认 0.1）
+     *   200Hz → R = 0.5 × baseR（默认 0.05）
+     *
+     * @param measurement 原始测量值
+     * @param dtSeconds 本次采样间隔（秒）
+     * @return 滤波后的状态估计值
+     */
+    public double update(double measurement, double dtSeconds) {
+        if (dtSeconds > 0.001 && dtSeconds < 0.2) {
+            double hz = 1.0 / dtSeconds;
+            if (Math.abs(hz - sampleRateHz) > 10.0) {
+                setSampleRate(hz);
+            }
+        }
+        return update(measurement);
+    }
+
+    /**
+     * 设置实际采样率并据此调整测量噪声 R。
+     *
+     * @param hz 采样率（Hz），内部夹在 50~200Hz 之间
+     */
+    public void setSampleRate(double hz) {
+        sampleRateHz = Math.max(50.0, Math.min(200.0, hz));
+        double t = (sampleRateHz - 50.0) / 150.0; // 0 → 50Hz, 1 → 200Hz
+        R = baseR * (1.0 - 0.5 * t);
+    }
+
+    public double getSampleRate() {
+        return sampleRateHz;
     }
 
     /**

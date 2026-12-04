@@ -20,6 +20,10 @@ public class AdaptiveSensitivity {
     private double smoothedSpeed;
     private static final double SMOOTHING_FACTOR = 0.7; // 指数移动平均系数
 
+    // 极端速度保护：低于 0 或高于上限时钳位，避免异常值放大增益
+    private static final double MIN_SPEED = 0.0;
+    private static final double MAX_SPEED = 4000.0; // px/s
+
     public AdaptiveSensitivity() {
         this.baseSensitivity = 1.0;
         this.currentSpeed = 0.0;
@@ -48,10 +52,13 @@ public class AdaptiveSensitivity {
      * @return 动态增益系数
      */
     public double updateAndGetGain(double rawSpeed) {
-        this.currentSpeed = rawSpeed;
+        // 速度钳位：公式在 speed→0 时增益趋于 0.6×base，speed→+∞ 时趋于 1.2×base，
+        // 本身不会溢出；钳位用于防止异常传感器值或除零产生的极端输入。
+        double speed = Math.max(MIN_SPEED, Math.min(MAX_SPEED, rawSpeed));
+        this.currentSpeed = speed;
 
         // 指数移动平均平滑速度，避免增益突变
-        smoothedSpeed = SMOOTHING_FACTOR * smoothedSpeed + (1.0 - SMOOTHING_FACTOR) * rawSpeed;
+        smoothedSpeed = SMOOTHING_FACTOR * smoothedSpeed + (1.0 - SMOOTHING_FACTOR) * speed;
 
         // 分段增益公式: gain = 1.2 / (1 + e^(-speed / 100))
         double dynamicGain = 1.2 / (1.0 + Math.exp(-smoothedSpeed / 100.0));

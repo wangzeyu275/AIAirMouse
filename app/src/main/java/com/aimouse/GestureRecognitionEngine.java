@@ -14,10 +14,12 @@ import java.util.List;
  *   4. CIRCLE_CCW       — 逆时针画圈 → 映射为撤销(Ctrl+Z)或恢复
  *
  * 检测算法：
- *   - 甩动：基于滑动窗口内加速度峰值和方向判断
- *     水平甩动：|accel_x| > 14 m/s²，时间窗口 ≤ 150ms
- *     垂直甩动：|accel_y| > 14 m/s²，时间窗口 ≤ 150ms
- *   - 画圈：基于滑动窗口内 x/y 加速度的相位相关性
+ *   - 甩动：基于滑动窗口内线性加速度（已去除重力分量）的峰值和方向判断
+ *     水平甩动：|ax| > 14 m/s²，时间窗口 ≤ 150ms
+ *     垂直甩动：|ay| > 14 m/s²，时间窗口 ≤ 150ms
+ *   - 画圈：基于滑动窗口内 x/y 线性加速度的相位相关性
+ *   - 鲁棒性：阈值可通过 setter 调整；手势之间有 700ms 冷却；
+ *     画圈需达到最小运动能量，避免静止噪声误触发
  */
 public class GestureRecognitionEngine {
 
@@ -39,13 +41,18 @@ public class GestureRecognitionEngine {
         void onGestureDetected(GestureType gesture);
     }
 
-    // 甩动检测参数
-    private static final double SWIPE_ACCEL_THRESHOLD = 14.0;  // m/s²
+    // 甩动检测参数（可通过 setter 按用户习惯调整）
+    private double swipeAccelThreshold = 14.0;  // m/s²（已去除重力分量）
     private static final long SWIPE_TIME_WINDOW_MS = 150;      // ms
 
     // 画圈检测参数
-    private static final double CIRCLE_CORRELATION_THRESHOLD = 0.6;
+    private double circleCorrelationThreshold = 0.6;
     private static final int CIRCLE_WINDOW_SIZE = 30;           // 样本数
+    private static final double MIN_CIRCLE_MOTION = 1.5;        // m/s²，低于此值视为噪声
+    private static final long GESTURE_COOLDOWN_MS = 700;        // 两次手势之间的最小间隔
+
+    // 重力估计低通系数：用于剥离重力，得到真实运动加速度
+    private static final double GRAVITY_ALPHA = 0.08;
 
     // 滑动窗口
     private final LinkedList<AccelSample> swipeWindow;
@@ -60,6 +67,11 @@ public class GestureRecognitionEngine {
 
     // 画圈检测状态
     private double prevPhase; // 用于跟踪相位变化方向
+
+    // 重力估计与手势冷却
+    private double gravityX, gravityY, gravityZ;
+    private boolean gravityInitialized;
+    private long lastGestureTime = Long.MIN_VALUE;
 
     /**
      * 加速度数据样本。
@@ -112,13 +124,41 @@ public class GestureRecognitionEngine {
      * @param timestamp 时间戳 (ms)
      */
     public void feedAccelData(double ax, double ay, double az, long timestamp) {
-        AccelSample sample = new AccelSample(ax, ay, az, timestamp);
+        // 低通估计重力方向（设备姿态缓慢变化），再相减得到线性运动加速度。
+        // 这样无论手机如何倾斜，甩动阈值都不会被重力分量误触发。
+        if (!gravityInitialized) {
+            gravityX = ax;
+            gravityY = ay;
+            gravityZ = az;
+            gravityInitialized = true;
+        } else {
+            gravityX += GRAVITY_ALPHA * (ax - gravityX);
+            gravityY += GRAVITY_ALPHA * (ay - gravityY);
+            gravityZ += GRAVITY_ALPHA * (az - gravityZ);
+        }
+
+        AccelSample sample = new AccelSample(
+                ax - gravityX, ay - gravityY, az - gravityZ, timestamp);
 
         // === 甩动检测 ===
         detectSwipe(sample);
 
         // === 画圈检测 ===
         detectCircle(sample);
+    }
+
+    /**
+     * 设置甩动加速度阈值（线性加速度，m/s²）。
+     */
+    public void setSwipeAccelThreshold(double threshold) {
+        this.swipeAccelThreshold = Math.max(2.0, threshold);
+    }
+
+    /**
+     * 设置画圈一致性阈值（0~1，越大越严格）。
+     */
+    public void setCircleCorrelationThreshold(double threshold) {
+        this.circleCorrelationThreshold = Math.max(0.3, Math.min(1.0, threshold));
     }
 
     /**
@@ -136,8 +176,8 @@ public class GestureRecognitionEngine {
 
         if (!swipeArmed) {
             // 检测加速度是否超过阈值以"武装"检测
-            if (Math.abs(sample.ax) > SWIPE_ACCEL_THRESHOLD ||
-                    Math.abs(sample.ay) > SWIPE_ACCEL_THRESHOLD) {
+            if (Math.abs(sample.ax) > swipeAccelThreshold ||
+                    Math.abs(sample.ay) > swipeAccelThreshold) {
                 swipeArmed = true;
                 maxAccelMagnitude = sample.magnitude;
                 swipeWindowStartTime = sample.timestamp;
@@ -174,7 +214,8 @@ public class GestureRecognitionEngine {
                             GestureType.SWIPE_VERTICAL_UP;
                 }
 
-                if (gesture != GestureType.NONE) {
+                if (gesture != GestureType.NONE && !isCoolingDown(sample.timestamp)) {
+                    markGesture(sample.timestamp);
                     notifyListeners(gesture);
                 }
 
@@ -203,6 +244,15 @@ public class GestureRecognitionEngine {
             return;
         }
 
+        // 运动能量不足时视为噪声，避免静止抖动被识别成画圈
+        double sumMagnitude = 0;
+        for (AccelSample s : circleWindow) {
+            sumMagnitude += s.magnitude;
+        }
+        if (sumMagnitude / circleWindow.size() < MIN_CIRCLE_MOTION) {
+            return;
+        }
+
         // 计算 x/y 加速度的互相关，判断旋转方向
         // 方法：计算相邻样本之间 (ax, ay) 向量的叉积符号
         int positiveCrossCount = 0;
@@ -228,18 +278,28 @@ public class GestureRecognitionEngine {
 
         double consistency = (double) Math.max(positiveCrossCount, negativeCrossCount) / totalPairs;
 
-        if (consistency > CIRCLE_CORRELATION_THRESHOLD) {
+        if (consistency > circleCorrelationThreshold && !isCoolingDown(sample.timestamp)) {
             GestureType gesture;
             if (positiveCrossCount > negativeCrossCount) {
                 gesture = GestureType.CIRCLE_COUNTERCLOCKWISE;
             } else {
                 gesture = GestureType.CIRCLE_CLOCKWISE;
             }
+            markGesture(sample.timestamp);
             notifyListeners(gesture);
 
             // 防止重复触发，清空窗口
             circleWindow.clear();
         }
+    }
+
+    private boolean isCoolingDown(long timestamp) {
+        return lastGestureTime != Long.MIN_VALUE
+                && timestamp - lastGestureTime < GESTURE_COOLDOWN_MS;
+    }
+
+    private void markGesture(long timestamp) {
+        lastGestureTime = timestamp;
     }
 
     /**
@@ -264,5 +324,8 @@ public class GestureRecognitionEngine {
         swipeArmed = false;
         maxAccelMagnitude = 0.0;
         prevPhase = 0.0;
+        gravityX = gravityY = gravityZ = 0.0;
+        gravityInitialized = false;
+        lastGestureTime = Long.MIN_VALUE;
     }
 }
