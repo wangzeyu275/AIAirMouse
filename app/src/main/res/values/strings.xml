@@ -15,7 +15,7 @@
     <string name="sensor_x">X: %.2f</string>
     <string name="sensor_y">Y: %.2f</string>
     <string name="sensor_z">Z: %.2f</string>
-    <string name="filtered">(滤波后) X: %.2f  Y: %.2f</string>
+    <string name="filtered">(滤波后) X: %1$.2f  Y: %2$.2f</string>
     <string name="sensitivity_label">灵敏度</string>
     <string name="gesture_detected">手势: %s</string>
     <string name="no_gesture">无手势</string>
