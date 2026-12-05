@@ -21,7 +21,11 @@ import android.view.View;
  *   - 单指长按(>500ms) → 鼠标左键按住/拖拽
  *   - 双指上下滑动 → 垂直滚轮
  *   - 双指左右滑动 → 水平滚轮
- *   - 触摸面积防误触（面积 > 正常指尖1.5倍 → 忽略）
+ *   - 超过两指 → 忽略，避免误触
+ *
+ * 注意：不再使用 MotionEvent.getSize() 做防误触。部分设备对普通手指
+ * 也会返回接近 1.0 的 size，旧逻辑会把正常触摸全部误判为手掌；
+ * 触控板本身面积有限，仅保留"超过两指忽略"的约束。
  */
 public class TouchpadView extends View {
 
@@ -55,10 +59,6 @@ public class TouchpadView extends View {
     private float lastTwoFingerY;
     private float lastTwoFingerX;
     private static final float SCROLL_SCALE_FACTOR = 0.15f; // 滚轮缩放因子
-
-    // 防误触
-    private static final float NORMAL_FINGERTIP_SIZE = 100.0f; // 正常指尖触摸面积参考值 (px²)
-    private static final float MAX_TOUCH_SIZE_RATIO = 1.5f;     // 面积超过此比例忽略
 
     // 长按检测Handler
     private final Handler longPressHandler;
@@ -196,23 +196,6 @@ public class TouchpadView extends View {
     @Override
     public boolean onTouchEvent(MotionEvent event) {
         int pointerCount = event.getPointerCount();
-        int actionMasked = event.getActionMasked();
-        int actionIndex = event.getActionIndex();
-
-        // === 防误触：检查触摸面积 ===
-        if (actionMasked == MotionEvent.ACTION_DOWN || actionMasked == MotionEvent.ACTION_POINTER_DOWN) {
-            int idx = event.getActionIndex();
-            float touchSize = event.getSize(idx);
-            // getSize() 返回 0~1 范围，映射到近似面积
-            float estimatedArea = touchSize * touchSize * 10000f; // 近似映射
-
-            // 如果触摸面积超过正常指尖的1.5倍，忽略此触摸
-            if (estimatedArea > NORMAL_FINGERTIP_SIZE * MAX_TOUCH_SIZE_RATIO) {
-                // 大面积触摸（手掌等），忽略
-                resetTouchState();
-                return true; // 消费事件但不处理
-            }
-        }
 
         // === 双指处理 ===
         if (pointerCount == 2) {
@@ -236,11 +219,8 @@ public class TouchpadView extends View {
         float x = event.getX();
         float y = event.getY();
 
-        // 检查触摸是否在触控板区域内
-        if (!touchpadRect.contains(x, y) && !touchpadRect.isEmpty()) {
-            resetTouchState();
-            return false;
-        }
+        // 触控板绘制区域仅在 View 内缩进 6dp，直接以 View 边界接收触摸，
+        // 避免手指落在内边距时 ACTION_DOWN 返回 false 导致整个手势丢失。
 
         switch (event.getActionMasked()) {
             case MotionEvent.ACTION_DOWN:
@@ -383,11 +363,20 @@ public class TouchpadView extends View {
                 return true;
 
             case MotionEvent.ACTION_POINTER_UP:
+                // 双指变单指：用剩余手指位置继续跟踪，避免下一次 MOVE 产生跳变
+                int remainingIndex = event.getActionIndex() == 0 ? 1 : 0;
+                lastX = event.getX(remainingIndex);
+                lastY = event.getY(remainingIndex);
+                longPressHandler.removeCallbacks(longPressRunnable);
+                isTwoFinger = false;
+                isDragging = false;
+                isLongPressTriggered = false;
+                hasMoved = true; // 本次触摸序列已发生双指手势，不再触发单击
+                return true;
+
             case MotionEvent.ACTION_UP:
-                if (isTwoFinger) {
-                    isTwoFinger = false;
-                    resetTouchState();
-                }
+                isTwoFinger = false;
+                resetTouchState();
                 return true;
 
             case MotionEvent.ACTION_CANCEL:
@@ -425,6 +414,7 @@ public class TouchpadView extends View {
         isDragging = false;
         isTwoFinger = false;
         hasMoved = false;
+        twoFingerGesture = false;
     }
 
     /**
