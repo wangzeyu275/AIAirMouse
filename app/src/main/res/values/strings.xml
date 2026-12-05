@@ -16,6 +16,11 @@
     <string name="sensor_y">Y: %.2f</string>
     <string name="sensor_z">Z: %.2f</string>
     <string name="filtered">(滤波后) X: %1$.2f  Y: %2$.2f</string>
+    <string name="gyro_raw_fmt">原始: X=%1$.3f Y=%2$.3f Z=%3$.3f rad/s</string>
+    <string name="gyro_mahony_fmt">Mahony: 水平=%1$+.1f°/s 垂直=%2$+.1f°/s 增益=%3$.2fx\n零偏: X%4$+.3f Y%5$+.3f Z%6$+.3f rad/s %7$s</string>
+    <string name="accel_raw_fmt">原始: X=%1$.2f Y=%2$.2f Z=%3$.2f m/s²</string>
+    <string name="bias_calibrated">[已校准]</string>
+    <string name="bias_calibrating">[校准中]</string>
     <string name="sensitivity_label">灵敏度</string>
     <string name="gesture_detected">手势: %s</string>
     <string name="no_gesture">无手势</string>

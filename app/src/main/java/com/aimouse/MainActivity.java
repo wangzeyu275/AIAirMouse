@@ -36,8 +36,6 @@ import androidx.core.content.ContextCompat;
 
 import com.google.android.material.materialswitch.MaterialSwitch;
 
-import java.util.Locale;
-
 import rikka.shizuku.Shizuku;
 
 /**
@@ -189,8 +187,8 @@ public class MainActivity extends AppCompatActivity
             showError("设备无陀螺仪和加速度计，无法使用空中鼠标功能");
         } else if (!gyroAvailable) {
             // 陀螺仪不可用，降级为加速度计模式
-            showToast("陀螺仪不可用，使用加速度计降级模式");
-            tvGyroRaw.setText("陀螺仪: 不可用（加速度计降级模式）");
+            showToast(getString(R.string.gyro_unavailable));
+            tvGyroRaw.setText(getString(R.string.gyro_unavailable));
         }
     }
 
@@ -227,9 +225,9 @@ public class MainActivity extends AppCompatActivity
                     gestureName = "未知";
                     break;
             }
-            tvGesture.setText(String.format("手势: %s", gestureName));
+            tvGesture.setText(getString(R.string.gesture_detected, gestureName));
             // 1.5秒后清除手势显示
-            uiHandler.postDelayed(() -> tvGesture.setText("无手势"), 1500);
+            uiHandler.postDelayed(() -> tvGesture.setText(R.string.no_gesture), 1500);
         });
     }
 
@@ -261,7 +259,8 @@ public class MainActivity extends AppCompatActivity
             gestureEngine.reset();
             tvGesture.setText(R.string.gesture_disabled);
         } else {
-            tvGesture.setText("手势: 无手势");
+            tvGesture.setText(getString(R.string.gesture_detected,
+                    getString(R.string.no_gesture)));
         }
     }
 
@@ -736,15 +735,16 @@ public class MainActivity extends AppCompatActivity
                 final double finalBiasZ = sensorFusion.getBiasZ();
                 final boolean calibrated = sensorFusion.isBiasCalibrated();
                 runOnUiThread(() -> {
-                    tvGyroRaw.setText(String.format(Locale.US,
-                            "原始: X=%.3f Y=%.3f Z=%.3f rad/s",
+                    tvGyroRaw.setText(getString(R.string.gyro_raw_fmt,
                             finalGyroX, finalGyroY, finalGyroZ));
-                    tvGyroFiltered.setText(String.format(Locale.US,
-                            "Mahony: 水平=%+.1f°/s 垂直=%+.1f°/s 增益=%.2fx\n"
-                                    + "零偏: X%+.3f Y%+.3f Z%+.3f rad/s %s",
-                            Math.toDegrees(finalWorldZ), Math.toDegrees(finalWorldX), gain,
+                    tvGyroFiltered.setText(getString(R.string.gyro_mahony_fmt,
+                            Math.toDegrees(finalWorldZ),
+                            Math.toDegrees(finalWorldX),
+                            gain,
                             finalBiasX, finalBiasY, finalBiasZ,
-                            calibrated ? "[已校准]" : "[校准中]"));
+                            getString(calibrated
+                                    ? R.string.bias_calibrated
+                                    : R.string.bias_calibrating)));
                 });
             }
         }
@@ -808,8 +808,7 @@ public class MainActivity extends AppCompatActivity
             final float finalAccelY = accelY;
             final float finalAccelZ = accelZ;
             runOnUiThread(() -> {
-                tvAccelRaw.setText(String.format(Locale.US,
-                        "原始: X=%.2f Y=%.2f Z=%.2f m/s²",
+                tvAccelRaw.setText(getString(R.string.accel_raw_fmt,
                         finalAccelX, finalAccelY, finalAccelZ));
             });
         }
