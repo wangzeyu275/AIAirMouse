@@ -6,10 +6,11 @@ package com.aimouse;
  * 采用分段增益公式：
  *   gain = 1.2 / (1 + e^(-speed / 100))
  *
- * 效果：
- *   - speed < 50 px/s  → gain ≈ 0.6  （精细定位）
- *   - speed ≈ 100 px/s → gain ≈ 1.2  （正常移动）
- *   - speed > 200 px/s → gain ≈ 1.8  （大幅跨屏移动）
+ * 典型增益（未乘基础灵敏度）：
+ *   - speed = 0 px/s   → gain = 0.600
+ *   - speed = 100 px/s → gain ≈ 0.877
+ *   - speed = 200 px/s → gain ≈ 1.057
+ *   - speed 趋于无穷   → gain 趋近 1.200
  */
 public class AdaptiveSensitivity {
 
