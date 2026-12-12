@@ -225,8 +225,9 @@ public class MouseHIDService extends Service {
     private BluetoothAdapter bluetoothAdapter;
     private BluetoothHidDevice hidDevice;
     private BluetoothDevice connectedDevice;
-    private boolean isRegistered = false;
-    private boolean isConnected = false;
+    private volatile boolean isRegistered = false;
+    private volatile boolean isConnected = false;
+    private volatile boolean receiverRegistered = false;
 
     // ===== 后台线程 =====
     private HandlerThread handlerThread;
@@ -284,6 +285,7 @@ public class MouseHIDService extends Service {
         IntentFilter filter = new IntentFilter();
         filter.addAction(BluetoothAdapter.ACTION_STATE_CHANGED);
         registerReceiver(bluetoothStateReceiver, filter);
+        receiverRegistered = true;
     }
 
     @Override
@@ -299,8 +301,13 @@ public class MouseHIDService extends Service {
     @Override
     public void onDestroy() {
         unregisterHID();
-        unregisterReceiver(bluetoothStateReceiver);
-        reportExecutor.shutdown();
+        if (receiverRegistered) {
+            unregisterReceiver(bluetoothStateReceiver);
+            receiverRegistered = false;
+        }
+        if (reportExecutor != null) {
+            reportExecutor.shutdown();
+        }
         if (handlerThread != null) {
             handlerThread.quitSafely();
         }
@@ -587,30 +594,43 @@ public class MouseHIDService extends Service {
     }
 
     private void sendMouseReport() {
-        sendReport(mouseReport);
+        byte[] payload;
+        synchronized (reportLock) {
+            // API 的 data 参数不包含 Report ID；相对位移和滚轮数据只发送一次。
+            payload = Arrays.copyOfRange(mouseReport, 1, mouseReport.length);
+            Arrays.fill(mouseReport, 2, mouseReport.length, (byte) 0);
+        }
+        sendReport(REPORT_ID_MOUSE, payload);
     }
 
     private void sendKeyboardReport() {
-        sendReport(keyboardReport);
+        byte[] payload;
+        synchronized (reportLock) {
+            payload = Arrays.copyOfRange(keyboardReport, 1, keyboardReport.length);
+        }
+        sendReport(REPORT_ID_KEYBOARD, payload);
     }
 
-    private void sendReport(byte[] report) {
-        if (!isConnected || hidDevice == null || connectedDevice == null) {
+    private void sendReport(byte reportId, byte[] payload) {
+        BluetoothHidDevice device = hidDevice;
+        BluetoothDevice target = connectedDevice;
+        if (!isConnected || device == null || target == null || reportExecutor == null) {
             return;
         }
-        reportExecutor.execute(() -> {
-            try {
-                byte[] data;
-                synchronized (reportLock) {
-                    data = report.clone();
+
+        // 在提交任务前复制，避免排队期间源报告被后续事件覆盖。
+        byte[] snapshot = payload.clone();
+        try {
+            reportExecutor.execute(() -> {
+                try {
+                    device.sendReport(target, reportId, snapshot);
+                } catch (Exception e) {
+                    Log.e(TAG, "发送 HID 报告失败: " + e.getMessage(), e);
                 }
-                // sendReport(device, reportType, data)
-                // reportType: 0=INPUT, 1=OUTPUT, 2=FEATURE
-                hidDevice.sendReport(connectedDevice, 0, data);
-            } catch (Exception e) {
-                Log.e(TAG, "发送 HID 报告失败: " + e.getMessage());
-            }
-        });
+            });
+        } catch (java.util.concurrent.RejectedExecutionException e) {
+            Log.w(TAG, "HID 报告队列已关闭，丢弃本次报告");
+        }
     }
 
     private static int clampToByte(int value) {
@@ -687,7 +707,8 @@ public class MouseHIDService extends Service {
             if (hidDevice != null) {
                 synchronized (reportLock) {
                     byte[] report = (id == REPORT_ID_MOUSE) ? mouseReport : keyboardReport;
-                    hidDevice.replyReport(device, type, id, report);
+                    byte[] payload = Arrays.copyOfRange(report, 1, report.length);
+                    hidDevice.replyReport(device, type, id, payload);
                 }
             }
         }
