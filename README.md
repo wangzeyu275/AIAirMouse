@@ -116,50 +116,11 @@ adb install app/build/outputs/apk/debug/app-debug.apk
 
 ---
 
-## 权限授权（关键步骤）
+## 权限说明
 
-> **重要：** 蓝牙 HID 方案需要 `android.permission.BLUETOOTH_PRIVILEGED` 权限，该权限是 `signature` 级别，普通安装无法自动获得。
+本项目使用 Android 蓝牙 API 实现 HID Device。Android 12 及以上版本需要在系统提示时授予“附近设备/蓝牙连接”运行时权限；通知权限也会按系统版本请求。
 
-### 推荐方式：Shizuku（手机端一键授权，无需电脑）
-
-**Shizuku** 是一个开源工具，让普通 App 可以调用系统级 API。通过 Shizuku 可以直接在手机上完成授权，**无需连接电脑、无需 Root**。
-
-#### 步骤一：安装 Shizuku
-
-1. 从 [Google Play](https://play.google.com/store/apps/details?id=moe.shizuku.privileged.api) 或 [官网](https://shizuku.rikka.app/download/) 下载 Shizuku App
-2. 安装到手机
-
-#### 步骤二：启动 Shizuku（Android 11+）
-
-1. 打开手机 **设置 → 开发者选项 → 无线调试**
-2. 开启 **无线调试**
-3. 打开 Shizuku App，点击 **配对**
-4. 在无线调试菜单中选择 **使用配对码配对设备**
-5. 输入 Shizuku 显示的配对码
-6. 配对成功后，返回 Shizuku 点击 **启动**
-
-#### 步骤三：授权本 App
-
-1. 打开 AI空中鼠标 App
-2. App 会自动检测到 Shizuku 并引导授权
-3. 在 Shizuku 弹窗中点击 **允许**
-4. 授权完成，即可正常使用蓝牙 HID 功能
-
-### 备选方式：手动 ADB 授权（需电脑）
-
-```bash
-adb shell pm grant com.aimouse android.permission.BLUETOOTH_PRIVILEGED
-```
-
-**验证授权是否成功：**
-```bash
-adb shell dumpsys package com.aimouse | grep BLUETOOTH_PRIVILEGED
-```
-如果看到 `granted=true` 则表示授权成功。
-
-**如果没有授权：**
-- App 会在启动时弹窗提示，引导使用 Shizuku 或手动 ADB 授权
-- 触控板和传感器功能仍可正常使用，但无法通过蓝牙控制电脑
+**不要手动执行 `pm grant android.permission.BLUETOOTH_PRIVILEGED`，也不要把 Shizuku 授权当作普通应用获取签名级权限的通用办法。** `BLUETOOTH_PRIVILEGED` 属于系统级权限，不应作为本项目普通安装流程的前置步骤。实际 HID 能力仍取决于 Android 版本、厂商系统和设备是否公开提供相应 API；若注册失败，请查看应用日志中的系统异常信息。
 
 ---
 
