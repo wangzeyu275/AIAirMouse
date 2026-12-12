@@ -371,16 +371,9 @@ gain = 1.2 / (1 + e^(-speed / 100))
 
 ### Q1: App 闪退 / 蓝牙 HID 注册失败
 
-**错误信息：** `SecurityException: Permission denied: BLUETOOTH_PRIVILEGED`
-
-**解决方案（推荐）：** 使用 Shizuku 在手机端一键授权
-1. 安装并启动 Shizuku App（通过无线调试）
-2. 打开 AI空中鼠标，App 会自动引导授权流程
-
-**备选方案：** 手动执行 ADB 授权命令：
-```bash
-adb shell pm grant com.aimouse android.permission.BLUETOOTH_PRIVILEGED
-```
+1. 确认系统蓝牙已开启，并允许应用使用“附近设备/蓝牙连接”权限。
+2. 查看 Logcat 中 `MouseHIDService` 的异常信息，区分权限错误、HID Profile 不可用和厂商系统限制。
+3. 某些 Android 设备或厂商系统可能不向普通应用开放 HID Device 能力；这类情况不能通过普通的 `pm grant` 命令或 Shizuku 授权流程保证解决。
 
 ### Q2: 电脑搜索不到 "AI Air Mouse" 蓝牙设备
 
@@ -433,9 +426,6 @@ adb devices
 ### Q8: 如何卸载 App
 
 ```bash
-# 先撤销权限（可选）
-adb shell pm revoke com.aimouse android.permission.BLUETOOTH_PRIVILEGED
-
 # 卸载
 adb uninstall com.aimouse
 ```
