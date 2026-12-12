@@ -96,6 +96,8 @@ public class MainActivity extends AppCompatActivity
     private long lastSensorTimestamp = 0;
     private float lastFallbackTiltX = 0f;
     private float lastFallbackTiltY = 0f;
+    private double fallbackRemainderX = 0.0;
+    private double fallbackRemainderY = 0.0;
     private boolean fallbackTiltInitialized = false;
     private static final float NS2S = 1.0f / 1000000000.0f;
 
@@ -636,8 +638,13 @@ public class MainActivity extends AppCompatActivity
                 double filteredX = kalmanX.update(deltaTiltX * 20);
                 double filteredY = kalmanY.update(deltaTiltY * 20);
                 double gain = adaptiveSensitivity.updateAndGetGain(10);
-                int dx = (int) Math.round(filteredX * gain);
-                int dy = (int) Math.round(filteredY * gain);
+                // 保留不足 1 像素的增量，避免每个传感器采样都四舍五入成 0。
+                double accumulatedX = filteredX * gain + fallbackRemainderX;
+                double accumulatedY = filteredY * gain + fallbackRemainderY;
+                int dx = (int) accumulatedX;
+                int dy = (int) accumulatedY;
+                fallbackRemainderX = accumulatedX - dx;
+                fallbackRemainderY = accumulatedY - dy;
 
                 if (dx != 0 || dy != 0) {
                     mouseHIDService.moveCursor(dx, dy);
