@@ -94,6 +94,9 @@ public class MainActivity extends AppCompatActivity
 
     // ===== 传感器数据 =====
     private long lastSensorTimestamp = 0;
+    private float lastFallbackTiltX = 0f;
+    private float lastFallbackTiltY = 0f;
+    private boolean fallbackTiltInitialized = false;
     private static final float NS2S = 1.0f / 1000000000.0f;
 
     // ===== UI更新 =====
@@ -119,7 +122,6 @@ public class MainActivity extends AppCompatActivity
         initGestureEngine();
         loadPreferences();
         setupListeners();
-        initShizukuListeners();
         bindMouseHIDService();
         checkPermissions();
     }
@@ -352,15 +354,6 @@ public class MainActivity extends AppCompatActivity
             }
         }
 
-        // 检查 BLUETOOTH_PRIVILEGED 权限（signature级别，需通过 ADB 或 Shizuku 授权）
-        if (!ShizukuHelper.isPrivilegeGranted(this)) {
-            // 延迟检查，给 Shizuku 监听器注册留出时间
-            uiHandler.postDelayed(() -> {
-                if (!ShizukuHelper.isPrivilegeGranted(this)) {
-                    showPrivilegeRequiredDialog();
-                }
-            }, 500);
-        }
     }
 
     @Override
@@ -427,12 +420,6 @@ public class MainActivity extends AppCompatActivity
     private void registerHIDWithCheck() {
         if (mouseHIDService == null) {
             showToast("蓝牙服务未就绪，请稍候…");
-            return;
-        }
-
-        // 检查 BLUETOOTH_PRIVILEGED 权限
-        if (!ShizukuHelper.isPrivilegeGranted(this)) {
-            showPrivilegeRequiredDialog();
             return;
         }
 
@@ -635,15 +622,26 @@ public class MainActivity extends AppCompatActivity
             float tiltX = (float) Math.atan2(accelX, Math.sqrt(accelY * accelY + accelZ * accelZ));
             float tiltY = (float) Math.atan2(accelY, Math.sqrt(accelX * accelX + accelZ * accelZ));
 
-            double filteredX = kalmanX.update(tiltX * 20);
-            double filteredY = kalmanY.update(tiltY * 20);
+            if (!fallbackTiltInitialized) {
+                lastFallbackTiltX = tiltX;
+                lastFallbackTiltY = tiltY;
+                fallbackTiltInitialized = true;
+            } else {
+                // 使用相对倾角变化量；设备保持静止时不再持续推动鼠标。
+                float deltaTiltX = tiltX - lastFallbackTiltX;
+                float deltaTiltY = tiltY - lastFallbackTiltY;
+                lastFallbackTiltX = tiltX;
+                lastFallbackTiltY = tiltY;
 
-            double gain = adaptiveSensitivity.updateAndGetGain(10);
-            int dx = (int) Math.round(filteredX * gain);
-            int dy = (int) Math.round(filteredY * gain);
+                double filteredX = kalmanX.update(deltaTiltX * 20);
+                double filteredY = kalmanY.update(deltaTiltY * 20);
+                double gain = adaptiveSensitivity.updateAndGetGain(10);
+                int dx = (int) Math.round(filteredX * gain);
+                int dy = (int) Math.round(filteredY * gain);
 
-            if (dx != 0 || dy != 0) {
-                mouseHIDService.moveCursor(dx, dy);
+                if (dx != 0 || dy != 0) {
+                    mouseHIDService.moveCursor(dx, dy);
+                }
             }
         }
 
