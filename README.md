@@ -54,7 +54,6 @@ AIAirMouse/
 │       │   ├── KalmanFilter.java           # 卡尔曼滤波器
 │       │   ├── GestureRecognitionEngine.java # 手势识别引擎
 │       │   └── AdaptiveSensitivity.java    # 自适应灵敏度
-│       │   └── ShizukuHelper.java           # Shizuku 权限辅助（手机端一键授权）
 │       └── res/
 │           ├── layout/activity_main.xml    # 主界面布局
 │           ├── values/strings.xml          # 字符串资源
