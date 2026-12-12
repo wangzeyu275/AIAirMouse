@@ -361,10 +361,10 @@ public class MouseHIDService extends Service {
             }, BluetoothProfile.HID_DEVICE);
             return true;
         } catch (SecurityException e) {
-            Log.e(TAG, "缺少 BLUETOOTH_PRIVILEGED 权限: " + e.getMessage());
+            Log.e(TAG, "蓝牙 HID API 权限或系统能力不足: " + e.getMessage(), e);
             if (connectionCallback != null) {
                 connectionCallback.onError(
-                        "缺少 BLUETOOTH_PRIVILEGED 权限\n请通过 Shizuku 或 ADB 授权");
+                        "蓝牙 HID 注册权限或系统能力不足\n请检查附近设备权限、Android 版本及厂商系统支持");
             }
             return false;
         } catch (Exception e) {
