@@ -5,10 +5,6 @@
     <!-- Bluetooth HID permissions -->
     <uses-permission android:name="android.permission.BLUETOOTH" />
     <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" />
-    <!-- BLUETOOTH_PRIVILEGED is signature-level; must be granted via ADB or Shizuku:
-         adb shell pm grant com.aimouse android.permission.BLUETOOTH_PRIVILEGED
-         或通过 Shizuku App 在手机端直接授权 -->
-    <uses-permission android:name="android.permission.BLUETOOTH_PRIVILEGED" />
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
     <uses-permission android:name="android.permission.BLUETOOTH_SCAN" />
     <uses-permission android:name="android.permission.BLUETOOTH_ADVERTISE" />
