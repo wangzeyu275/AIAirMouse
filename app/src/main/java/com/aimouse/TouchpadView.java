@@ -40,7 +40,9 @@ public class TouchpadView extends View {
 
     // 单指状态
     private float lastX, lastY;
+    private float downX, downY;
     private long touchDownTime;
+    private boolean isTouchMoved;
     private boolean isLongPressTriggered;
     private boolean isDragging; // 是否正在拖拽（长按后移动）
     private static final long LONG_PRESS_DURATION_MS = 500;
@@ -235,7 +237,10 @@ public class TouchpadView extends View {
             case MotionEvent.ACTION_DOWN:
                 lastX = x;
                 lastY = y;
+                downX = x;
+                downY = y;
                 touchDownTime = System.currentTimeMillis();
+                isTouchMoved = false;
                 isLongPressTriggered = false;
                 isDragging = false;
 
@@ -261,10 +266,11 @@ public class TouchpadView extends View {
                         float dy = y - lastY;
                         listener.onPointerMove(dx, dy);
                     }
-                    // 如果移动距离超过阈值，取消长按检测
-                    float totalDx = x - lastX;
-                    float totalDy = y - lastY;
+                    // 从 ACTION_DOWN 起点累计计算位移，避免慢速移动时长按误触发。
+                    float totalDx = x - downX;
+                    float totalDy = y - downY;
                     if (Math.abs(totalDx) > 5 || Math.abs(totalDy) > 5) {
+                        isTouchMoved = true;
                         longPressHandler.removeCallbacks(longPressRunnable);
                     }
                     lastX = x;
@@ -283,7 +289,8 @@ public class TouchpadView extends View {
                         listener.onLeftButtonUp();
                     }
                     isDragging = false;
-                } else if (!isLongPressTriggered && duration < LONG_PRESS_DURATION_MS) {
+                } else if (!isLongPressTriggered && !isTouchMoved
+                        && duration < LONG_PRESS_DURATION_MS) {
                     // 短按 → 单击
                     if (listener != null) {
                         listener.onLeftButtonClick();
@@ -386,6 +393,7 @@ public class TouchpadView extends View {
     private void resetTouchState() {
         longPressHandler.removeCallbacks(longPressRunnable);
         isLongPressTriggered = false;
+        isTouchMoved = false;
 
         // 如果拖拽中意外重置，确保释放按键
         if (isDragging && listener != null) {
